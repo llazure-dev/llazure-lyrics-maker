@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lyrics Maker</title>
+
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        height: 100vh;
+        background-color: black;
+
+        background-image: 
+            linear-gradient(rgb(27, 27, 27) 1px, transparent 3px),
+            linear-gradient(90deg, rgb(27,27,27) 1px, transparent 3px);
+
+        background-size: clamp(30px, 5vw, 60px) clamp(30px, 5vw, 60px);
+
+        cursor: url("assets/cursor.cur"), auto;
+
+        display: flex;
+        justify-content: center;
+        align-items: center;
+
+        font-family: monospace;
+        color: white;
+    }
+
+    #container {
+        display: flex;
+        gap: clamp(10px, 2vw, 30px);
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    textarea {
+        width: clamp(250px, 40vw, 500px);
+        height: clamp(150px, 30vh, 300px);
+
+        background: black;
+        border: 1px solid white;
+        color: white;
+        padding: 10px;
+        resize: none;
+        outline: none;
+        font-size: clamp(12px, 1.2vw, 16px);
+    }
+
+    .panel {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: clamp(12px, 1.2vw, 16px);
+    }
+
+    input {
+        width: clamp(50px, 8vw, 80px);
+        padding: 5px;
+        background: black;
+        border: 1px solid white;
+        color: white;
+        outline: none;
+    }
+
+    button {
+        margin-top: 10px;
+        padding: clamp(8px, 1vw, 12px);
+        font-size: clamp(12px, 1.2vw, 16px);
+
+        background: white;
+        color: black;
+        border: none;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    button:hover {
+        background: #ccc;
+    }
+
+    #text {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+
+        font-size: clamp(20px, 3vw, 40px);
+
+        border-right: 2px solid white;
+        padding-right: 5px;
+        white-space: nowrap;
+        display: none;
+
+        animation: blink 0.7s infinite;
+    }
+
+    @keyframes blink {
+        0% { border-color: white; }
+        50% { border-color: transparent; }
+        100% { border-color: white; }
+    }
+
+    /* MOBILE */
+    @media (max-width: 600px) {
+        #container {
+            flex-direction: column;
+        }
+
+        textarea {
+            width: 90vw;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div id="container">
+    <textarea id="input" placeholder="Type your lyrics..."></textarea>
+
+    <div class="panel">
+        <div>R <input id="r" type="number" min="0" max="255" value="255"></div>
+        <div>G <input id="g" type="number" min="0" max="255" value="255"></div>
+        <div>B <input id="b" type="number" min="0" max="255" value="255"></div>
+
+        <div>Repeat <input id="repeat" type="number" min="0" value="1"></div>
+
+        <button onclick="start()">Start</button>
+    </div>
+</div>
+
+<div id="text"></div>
+
+<script>
+const textElement = document.getElementById("text");
+const container = document.getElementById("container");
+
+let phrases = [];
+let phraseIndex = 0;
+let charIndex = 0;
+
+let typingSpeed = 50;
+let deletingSpeed = 30;
+let delayBetween = 1500;
+
+let repeatCount = 0;
+let maxRepeats = 1;
+
+function start() {
+    const raw = document.getElementById("input").value;
+    if (!raw.trim()) return;
+
+    phrases = raw.split("\n").filter(line => line.trim() !== "");
+
+    const r = clamp(document.getElementById("r").value);
+    const g = clamp(document.getElementById("g").value);
+    const b = clamp(document.getElementById("b").value);
+
+    textElement.style.color = `rgb(${r}, ${g}, ${b})`;
+
+    maxRepeats = parseInt(document.getElementById("repeat").value) || 0;
+    repeatCount = 0;
+
+    container.style.display = "none";
+    textElement.style.display = "block";
+
+    phraseIndex = 0;
+    charIndex = 0;
+    textElement.textContent = "";
+
+    type();
+}
+
+function clamp(value) {
+    value = parseInt(value);
+    if (isNaN(value)) return 255;
+    return Math.max(0, Math.min(255, value));
+}
+
+function type() {
+    if (charIndex < phrases[phraseIndex].length) {
+        textElement.textContent += phrases[phraseIndex].charAt(charIndex);
+        charIndex++;
+        setTimeout(type, typingSpeed);
+    } else {
+        setTimeout(erase, delayBetween);
+    }
+}
+
+function erase() {
+    if (charIndex > 0) {
+        textElement.textContent = phrases[phraseIndex].substring(0, charIndex - 1);
+        charIndex--;
+        setTimeout(erase, deletingSpeed);
+    } else {
+        phraseIndex++;
+
+        if (phraseIndex >= phrases.length) {
+            phraseIndex = 0;
+            repeatCount++;
+
+            if (maxRepeats === 0 || repeatCount >= maxRepeats) {
+                finish();
+                return;
+            }
+        }
+
+        setTimeout(type, 300);
+    }
+}
+
+function finish() {
+    setTimeout(() => {
+        textElement.style.display = "none";
+        container.style.display = "flex";
+        textElement.textContent = "";
+    }, 500);
+}
+</script>
+
+</body>
+</html>
